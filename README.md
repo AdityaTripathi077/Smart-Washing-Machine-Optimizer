@@ -22,10 +22,12 @@ We will use Fuzzy Logic for M1 and Genetic Algorithm for M2.
 
 ## Technologies Used
 
-- Python
-- Fuzzy Logic
-- Genetic Algorithm
+- Python (pandas, numpy, matplotlib)
+- Fuzzy Logic (Mamdani controller)
+- Streamlit (Product V1 app)
 - GitHub
+
+The Genetic Algorithm named in the project plan for M2 has not been implemented yet (see `report/final_report.md`).
 
 ## Project Objective
 
@@ -39,6 +41,22 @@ Build a fuzzy washing controller and compare it with fixed washing presets.
 ### M2
 Use a Genetic Algorithm to balance washing quality with resource usage and deploy the final application.
 
+## Quick Start for Reviewers
+
+Run from the project root. `requirements-runtime.txt` is the short list needed to run the app and the checks (it leaves out Jupyter, which is only needed for the notebooks and can fail to install on Windows because of long file paths).
+
+```text
+python -m venv .venv
+.venv\Scripts\Activate.ps1          # Windows PowerShell; on macOS/Linux: source .venv/bin/activate
+pip install -r requirements-runtime.txt
+python -m streamlit run app/app.py   # opens the app at http://localhost:8501
+python src/run_step6_checks.py       # runs every test and saves the logs in results/step6/
+```
+
+If PowerShell says scripts are disabled, run `Set-ExecutionPolicy -Scope Process Bypass` first. To run the notebooks, also install Jupyter (`pip install -r requirements.txt`).
+
+Where to look: `report/final_report.md` (final report), `presentation/project_presentation.pptx` (8 slides), `docs/STEP-5.md` (app and screenshots), `docs/STEP-6.md` (test evidence), `docs/STEP-7.md` (final documentation check).
+
 ## Repository Structure
 
 ```text
@@ -49,7 +67,8 @@ tests/       repeatable checks
 notebooks/   executed notebooks
 results/     charts, comparison tables, run outputs
 app/         Product V1 (Streamlit app, Step 5)
-report/      final report (later)
+report/      final report (Markdown and PDF)
+presentation/ project presentation (PPTX and PDF, 8 slides)
 ```
 
 ## How to Reproduce the Results
