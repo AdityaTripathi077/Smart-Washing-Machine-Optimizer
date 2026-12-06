@@ -61,22 +61,27 @@ if submitted:
             st.error(f"{field}: {message}")
         st.caption("No recommendation is shown until every input is valid.")
     else:
-        st.subheader("2. Recommended settings")
-        table = pd.DataFrame(pp.result_table(result))
-        st.table(table.set_index("Setting"))
+        if not result["can_wash"]:
+            st.subheader("2. Cannot wash")
+            st.error(result["message"])
+            st.caption("No settings, chart or CSV download are shown for this input.")
+        else:
+            st.subheader("2. Recommended settings")
+            table = pd.DataFrame(pp.result_table(result))
+            st.table(table.set_index("Setting"))
 
-        for level, text in pp.notes_for(result):
-            getattr(st, level)(text)
+            for level, text in pp.notes_for(result):
+                getattr(st, level)(text)
 
-        st.subheader("3. Compare")
-        chart = pd.DataFrame(
-            {"Baseline": [result["baseline"][k] for k in ("wash_time_min", "water_litre", "detergent_ml")],
-             "Fuzzy": [result["fuzzy"][k] for k in ("wash_time_min", "water_litre", "detergent_ml")]},
-            index=["Wash time (min)", "Water (L)", "Detergent (ml)"])
-        st.bar_chart(chart)
+            st.subheader("3. Compare")
+            chart = pd.DataFrame(
+                {"Baseline": [result["baseline"][k] for k in ("wash_time_min", "water_litre", "detergent_ml")],
+                 "Fuzzy": [result["fuzzy"][k] for k in ("wash_time_min", "water_litre", "detergent_ml")]},
+                index=["Wash time (min)", "Water (L)", "Detergent (ml)"])
+            st.bar_chart(chart)
 
-        st.download_button("Download this result as CSV", pp.result_to_csv(result),
-                           file_name="washing_recommendation.csv", mime="text/csv")
+            st.download_button("Download this result as CSV", pp.result_to_csv(result),
+                               file_name="washing_recommendation.csv", mime="text/csv")
 
 with st.expander("How to read this"):
     st.markdown(

@@ -111,6 +111,62 @@ class RecommendationTests(unittest.TestCase):
         self.assertEqual(data["fabric_type"], "cotton")
 
 
+class ZeroWaterTests(unittest.TestCase):
+    """T16: with no water the result must be an explicit "Cannot wash" with NO wash settings."""
+
+    def zero(self, **changes):
+        values = dict(pp.EXAMPLES["Normal wash"], water_availability_pct="0")
+        values.update(changes)
+        return pp.recommend(values)
+
+    def test_zero_water_is_cannot_wash_with_no_settings(self):
+        result = self.zero()
+        self.assertFalse(result["can_wash"])
+        self.assertTrue(result["message"].startswith("Cannot wash"))
+        self.assertEqual(result["water_supply_litre"], 0.0)
+        for key in ("baseline", "fuzzy"):
+            self.assertNotIn(key, result, f"'{key}' settings must be withheld at zero water")
+
+    def test_every_way_of_writing_zero_is_cannot_wash(self):
+        for text in ("0", "0.0", "0.00", " 0 ", "-0"):
+            self.assertFalse(self.zero(water_availability_pct=text)["can_wash"], repr(text))
+
+    def test_all_fabrics_and_extreme_inputs_are_cannot_wash_at_zero_water(self):
+        for fabric in pp.FABRICS:
+            for dirt, load in (("0", "0.5"), ("10", "8"), ("5", "4")):
+                result = self.zero(fabric_type=fabric, dirt_score=dirt, load_kg=load)
+                self.assertFalse(result["can_wash"], (fabric, dirt, load))
+
+    def test_neither_controller_is_run_at_zero_water(self):
+        def must_not_run(*args):
+            raise AssertionError("a controller was called although there is no water")
+        self.assertFalse(pp.recommend(dict(pp.EXAMPLES["Normal wash"], water_availability_pct="0"),
+                                      (must_not_run, must_not_run))["can_wash"])
+
+    def test_table_notes_and_export_are_withheld(self):
+        result = self.zero()
+        self.assertEqual(pp.result_table(result), [])
+        self.assertEqual(pp.notes_for(result), [("error", result["message"])])
+        with self.assertRaises(ValueError):
+            pp.result_to_dict(result)
+        with self.assertRaises(ValueError):
+            pp.result_to_csv(result)
+
+    def test_a_small_supply_still_gives_a_result_with_a_warning(self):
+        result = pp.recommend(dict(pp.EXAMPLES["Normal wash"], water_availability_pct="1"))
+        self.assertTrue(result["can_wash"])
+        self.assertTrue(result["supply_below_normal_wash"])
+        self.assertLessEqual(result["fuzzy"]["water_litre"], 1.01)
+
+    def test_invalid_input_is_still_reported_before_cannot_wash(self):
+        with self.assertRaises(pp.InputError):
+            pp.recommend(dict(pp.EXAMPLES["Normal wash"], water_availability_pct="0", dirt_score="15"))
+
+    def test_normal_results_are_marked_can_wash(self):
+        for values in pp.EXAMPLES.values():
+            self.assertTrue(pp.recommend(values)["can_wash"])
+
+
 class MissingControllerTests(unittest.TestCase):
     """The app depends on saved controller files. Missing files must be explained, then recover."""
 

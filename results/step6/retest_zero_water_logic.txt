@@ -1,0 +1,37 @@
+RETEST OF THE ZERO-WATER FIX (Cannot wash) - logic level
+Run on: 2026-12-06 in a cloud Linux sandbox (Python 3.13.18), NOT on a student computer.
+Streamlit could not be installed in that sandbox, so the interface tests (tests/test_app_ui.py) are NOT part of this file.
+They must be run on a computer with Streamlit: python src/run_step6_checks.py   (this overwrites results/step6/ui_tests.txt)
+
+$ python -m unittest -v tests.test_product_predict.ZeroWaterTests
+test_a_small_supply_still_gives_a_result_with_a_warning (tests.test_product_predict.ZeroWaterTests.test_a_small_supply_still_gives_a_result_with_a_warning) ... ok
+test_all_fabrics_and_extreme_inputs_are_cannot_wash_at_zero_water (tests.test_product_predict.ZeroWaterTests.test_all_fabrics_and_extreme_inputs_are_cannot_wash_at_zero_water) ... ok
+test_every_way_of_writing_zero_is_cannot_wash (tests.test_product_predict.ZeroWaterTests.test_every_way_of_writing_zero_is_cannot_wash) ... ok
+test_invalid_input_is_still_reported_before_cannot_wash (tests.test_product_predict.ZeroWaterTests.test_invalid_input_is_still_reported_before_cannot_wash) ... ok
+test_neither_controller_is_run_at_zero_water (tests.test_product_predict.ZeroWaterTests.test_neither_controller_is_run_at_zero_water) ... ok
+test_normal_results_are_marked_can_wash (tests.test_product_predict.ZeroWaterTests.test_normal_results_are_marked_can_wash) ... ok
+test_table_notes_and_export_are_withheld (tests.test_product_predict.ZeroWaterTests.test_table_notes_and_export_are_withheld) ... ok
+test_zero_water_is_cannot_wash_with_no_settings (tests.test_product_predict.ZeroWaterTests.test_zero_water_is_cannot_wash_with_no_settings) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.001s
+
+OK
+
+$ python -m unittest tests.test_product_predict      (whole logic test file)
+----------------------------------------------------------------------
+Ran 23 tests in 0.004s
+
+OK
+
+MUTATION CHECK: the zero-water branch in src/product_predict.py was switched off in a throw-away copy
+(line "if supply <= 0:" replaced by "if False:"). The new tests must FAIL in that copy:
+----------------------------------------------------------------------
+Ran 8 tests in 0.004s
+
+FAILED (failures=5)
+
+SCREEN-CODE SMOKE CHECK with a stand-in for Streamlit (app/app.py executed, calls counted):
+water='0'    table=0 chart=0 download=0 errors/subheaders=['1. Enter the wash', '2. Cannot wash', 'Cannot wash: no water is available (0% a']
+water='1'    table=1 chart=1 download=1 errors/subheaders=['1. Enter the wash', '2. Recommended settings', '3. Compare']
+water='100'  table=1 chart=1 download=1 errors/subheaders=['1. Enter the wash', '2. Recommended settings', '3. Compare']

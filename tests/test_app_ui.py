@@ -63,7 +63,7 @@ class InterfaceTests(unittest.TestCase):
         self.assertTrue(at.get("download_button"), "CSV download button is shown")
 
     def test_boundary_inputs_are_accepted(self):
-        for dirt, load, fabric, water in (("0", "0.5", "delicate", "0"), ("10", "8", "heavy", "100")):
+        for dirt, load, fabric, water in (("0", "0.5", "delicate", "1"), ("10", "8", "heavy", "100")):
             at = set_inputs(open_app(), dirt, load, fabric, water)
             click(at, "Recommend settings")
             self.assertEqual(len(at.error), 0, (dirt, load, fabric, water))
@@ -95,6 +95,35 @@ class InterfaceTests(unittest.TestCase):
         self.assertIn("below the 20 L needed", warnings)
         self.assertIn("reduced its water to the available supply", warnings)
         self.assertEqual(float(shown_table(at).loc["Water", "Fuzzy controller"]), 10.0)
+
+    def test_zero_water_says_cannot_wash_and_shows_no_settings(self):
+        """T15: at 0% water there is no table, chart, warning table or download, only the message."""
+        for fabric in pp.FABRICS:
+            at = set_inputs(open_app(), "5", "4", fabric, "0")
+            click(at, "Recommend settings")
+            self.assertFalse(at.exception, fabric)
+            errors = [e.value for e in at.error]
+            self.assertEqual(len(errors), 1, fabric)
+            self.assertTrue(errors[0].startswith("Cannot wash"), errors[0])
+            self.assertEqual(len(at.table), 0, "no settings table")
+            self.assertEqual(len(at.get("arrow_bar_chart")), 0, "no chart")
+            self.assertEqual(len(at.get("download_button")), 0, "no CSV export")
+            self.assertIn("2. Cannot wash", [h.value for h in at.subheader])
+
+    def test_one_percent_water_still_shows_a_result(self):
+        at = set_inputs(open_app(), "5", "4", "cotton", "1")
+        click(at, "Recommend settings")
+        self.assertEqual(len(at.table), 1)
+        self.assertTrue(at.get("download_button"))
+
+    def test_after_cannot_wash_a_valid_run_works_again(self):
+        at = set_inputs(open_app(), "5", "4", "cotton", "0")
+        click(at, "Recommend settings")
+        set_inputs(at, "5", "4", "cotton", "100")
+        click(at, "Recommend settings")
+        self.assertEqual(len(at.error), 0)
+        self.assertEqual(len(at.table), 1)
+        self.assertTrue(at.get("download_button"))
 
     def test_after_an_error_a_valid_run_works_again(self):
         at = set_inputs(open_app(), "15", "4", "cotton", "100")

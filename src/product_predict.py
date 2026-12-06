@@ -27,6 +27,10 @@ UNITS = {"wash_time_min": "min", "water_litre": "L", "detergent_ml": "ml", "spin
 WATER_AT_100_PCT_L = 100.0
 MIN_NORMAL_WASH_L = 20.0
 
+# With no water at all there is nothing to wash with. The app says so and gives NO settings.
+CANNOT_WASH_MESSAGE = ("Cannot wash: no water is available (0% availability = 0 L). No wash settings are "
+                       "given and nothing can be downloaded. Raise the water availability above 0% and try again.")
+
 EXAMPLES = {
     "Normal wash": {"dirt_score": "5", "load_kg": "4.0", "fabric_type": "cotton", "water_availability_pct": "100"},
     "Limited water": {"dirt_score": "5", "load_kg": "4.0", "fabric_type": "cotton", "water_availability_pct": "10"},
@@ -104,15 +108,22 @@ def validate_inputs(values):
 
 
 def recommend(values, controllers=None):
-    """Validate, then run baseline and fuzzy on the same inputs. Returns a result dict."""
+    """Validate, then run baseline and fuzzy on the same inputs. Returns a result dict.
+
+    result["can_wash"] is False when the water supply is zero. That result has NO wash settings
+    (no "baseline" or "fuzzy" keys) and neither controller is run.
+    """
     clean = validate_inputs(values)
+    supply = clean["water_availability_pct"] / 100 * WATER_AT_100_PCT_L
+    if supply <= 0:
+        return {"can_wash": False, "inputs": clean, "message": CANNOT_WASH_MESSAGE, "water_supply_litre": 0.0}
     baseline_fn, fuzzy_fn = controllers or load_controllers()
     args = (clean["dirt_score"], clean["load_kg"], clean["fabric_type"], clean["water_availability_pct"])
     base = {k: baseline_fn(*args)[k] for k in OUTPUTS}
     fz_raw = fuzzy_fn(*args)
     fuzzy = {k: fz_raw[k] for k in OUTPUTS}
-    supply = clean["water_availability_pct"] / 100 * WATER_AT_100_PCT_L
     return {
+        "can_wash": True,
         "inputs": clean,
         "baseline": base,
         "fuzzy": fuzzy,
@@ -125,6 +136,8 @@ def recommend(values, controllers=None):
 
 def notes_for(result):
     """Plain-language messages for the screen: (level, text) pairs."""
+    if not result["can_wash"]:
+        return [("error", result["message"])]
     notes = []
     if result["supply_below_normal_wash"]:
         notes.append(("warning", f"Water supply ({result['water_supply_litre']:.0f} L) is below the "
@@ -144,6 +157,8 @@ def notes_for(result):
 def result_table(result):
     """Rows for the comparison table: setting, unit, baseline, fuzzy, difference."""
     rows = []
+    if not result["can_wash"]:
+        return rows          # no settings are shown when a wash is not possible
     for key in OUTPUTS:
         b, f = result["baseline"][key], result["fuzzy"][key]
         rows.append({"Setting": OUTPUT_NAMES[key], "Unit": UNITS[key],
@@ -154,6 +169,8 @@ def result_table(result):
 
 def result_to_dict(result):
     """Flat dict of one result, used for CSV export and the reference check."""
+    if not result["can_wash"]:
+        raise ValueError("There are no wash settings to export when a wash is not possible.")
     row = dict(result["inputs"])
     for key in OUTPUTS:
         row[f"baseline_{key}"] = result["baseline"][key]
